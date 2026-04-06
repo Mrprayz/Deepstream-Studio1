@@ -1,0 +1,19 @@
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Copy package files
+COPY package.json package-lock.json ./
+RUN npm install
+
+# Copy source
+COPY src ./src
+COPY public ./public
+COPY tsconfig.json vite.config.ts tailwind.config.js postcss.config.js ./
+COPY index.html ./
+
+# Expose port
+EXPOSE 5173
+
+# Development mode
+CMD ["npm", "run", "dev"]

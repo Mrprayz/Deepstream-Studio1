@@ -1,0 +1,83 @@
+runtime: python-3.10
+entrypoint: uvicorn backend.main:app --host 0.0.0.0 --port 3000
+
+# GPU Configuration
+gpu_enabled: true
+gpu_type: nvidia-t4
+
+# Resource Limits
+resources:
+  cpu: 2000m
+  memory: 4Gi
+  gpu: 1
+
+# Environment Variables
+environment:
+  DECART_API_KEY: ${DECART_API_KEY}
+  SEED_VC_HF_TOKEN: ${SEED_VC_HF_TOKEN}
+  DEVICE: cuda
+  DEBUG: "false"
+  AUDIO_SAMPLE_RATE: "16000"
+  AUDIO_CHUNK_DURATION_MS: "180"
+  VIDEO_WIDTH: "1280"
+  VIDEO_HEIGHT: "704"
+  VIDEO_FPS: "25"
+  MAX_LATENCY_MS: "800"
+  MAX_CONCURRENT_SESSIONS: "3"
+  SESSION_TIMEOUT_MINUTES: "30"
+
+# Auto-scaling Configuration
+scaling:
+  min_replicas: 1
+  max_replicas: 3
+  target_cpu_utilization_percentage: 70
+  target_memory_utilization_percentage: 75
+
+# Monetization
+monetization:
+  enable_skills: true
+  skill_name: "realtime-deepfake-streamer"
+  pricing:
+    per_minute: 5  # $0.05/minute
+  mcp_enabled: true
+
+# Health Check
+health_check:
+  path: /health
+  interval_seconds: 10
+  timeout_seconds: 5
+  unhealthy_threshold: 3
+
+# Build Configuration
+build:
+  - pip install -r backend/requirements.txt
+  - npm install
+  - npm run build
+
+# Artifacts
+artifacts:
+  - dist/
+  - backend/
+
+# Cold Start Optimization
+init_timeout_seconds: 60
+keep_alive: true
+
+# Security
+security:
+  allow_public_access: true
+  rate_limit:
+    requests_per_minute: 600
+  cors:
+    allowed_origins:
+      - "*"
+
+# Logging
+logging:
+  level: INFO
+  format: json
+
+# Networking
+networking:
+  expose_port: 3000
+  protocol: http

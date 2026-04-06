@@ -1,0 +1,61 @@
+version: '3.9'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: deepfake-studio-backend
+    ports:
+      - "3000:3000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DEVICE=cuda
+      - GPU_ENABLED=true
+      - DECART_API_KEY=${DECART_API_KEY:-}
+      - SEED_VC_HF_TOKEN=${SEED_VC_HF_TOKEN:-}
+      - DEBUG=false
+    volumes:
+      - ./backend:/app/backend
+      - /tmp/deepfake-studio:/tmp/deepfake-studio
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - deepfake-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: deepfake-studio-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:3000
+      - VITE_WS_URL=ws://localhost:3000
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+    depends_on:
+      - backend
+    networks:
+      - deepfake-network
+
+volumes:
+  temp_storage:
+    driver: local
+
+networks:
+  deepfake-network:
+    driver: bridge
